@@ -1,9 +1,13 @@
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
+const rootEnvPath = path.resolve(__dirname, '../../.env');
+const serverEnvPath = path.resolve(__dirname, '../.env');
+require('dotenv').config({ path: rootEnvPath });
+require('dotenv').config({ path: serverEnvPath });
 
 const { initDatabase } = require('./config/db');
 const authRoutes = require('./routes/auth.routes');
@@ -46,13 +50,19 @@ app.use((err, req, res, next) => {
 });
 
 (async () => {
+  if (!fs.existsSync(rootEnvPath) && !fs.existsSync(serverEnvPath)) {
+    console.warn('[Warning] No .env file found. Copy .env.example to .env and set DB_PASSWORD.');
+  }
   try {
     await initDatabase();
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });
   } catch (err) {
-    console.error('Could not start server (check MySQL connection in .env):', err.message);
+    const details = err.errors
+      ? err.errors.map((e) => `${e.code || ''} ${e.message || e}`).join('; ')
+      : `${err.code || ''} ${err.message || err}`.trim();
+    console.error('Could not start server (check MySQL service & .env credentials):', details);
     process.exit(1);
   }
 })();
