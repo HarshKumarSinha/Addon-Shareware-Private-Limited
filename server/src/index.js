@@ -1,0 +1,58 @@
+const express = require('express');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
+const { initDatabase } = require('./config/db');
+const authRoutes = require('./routes/auth.routes');
+const mediaRoutes = require('./routes/media.routes');
+const dashboardRoutes = require('./routes/dashboard.routes');
+const eventsRoutes = require('./routes/events.routes');
+const publicRoutes = require('./routes/public.routes');
+
+const app = express();
+const PORT = Number(process.env.PORT || 5000);
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    credentials: true
+  })
+);
+app.use(express.json({ limit: '5mb' }));
+app.use(cookieParser());
+
+app.get('/api/health', (req, res) => {
+  res.json({ ok: true, timestamp: new Date().toISOString() });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/media', mediaRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/events', eventsRoutes);
+app.use('/api/public', publicRoutes);
+
+// Central error handler (including Multer file size/type errors)
+app.use((err, req, res, next) => {
+  console.error('[Server Error]', err);
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: 'Uploaded image must be 5 MB or smaller.' });
+  }
+  return res.status(err.status || 400).json({
+    error: err.message || 'An unexpected server error occurred.'
+  });
+});
+
+(async () => {
+  try {
+    await initDatabase();
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error('Could not start server (check MySQL connection in .env):', err.message);
+    process.exit(1);
+  }
+})();
