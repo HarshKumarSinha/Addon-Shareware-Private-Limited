@@ -4,16 +4,16 @@ A full-stack multi-tenant web application where organizations sign up, create ev
 
 ---
 
-## Tech Stack & Why We Chose It
+## Tech Stack & Design Decisions
 
-- **Frontend:** HTML5, CSS3, **Bootstrap 5** (`bootstrap` + `bootstrap-icons`), JavaScript (ES6+), **React JS** (Vite + `react-router-dom`)
-  - *Why:* Bootstrap 5 provides responsive grid layouts, forms, modals, and consistent UI components across mobile, tablet, and desktop. React JS allows reusable rendering components (`LandingPageRenderer`, `DynamicFormRenderer`) shared between the no-code builder preview and the public event pages.
-- **Backend:** **Node.js + Express.js**
-  - *Why:* Keeps the entire codebase in JavaScript, provides clean REST API endpoints, enforces server-side tenant isolation (`organization_id` checks on every route), handles `multer` memory file uploads, and sends emails with `nodemailer`.
-- **Database:** **MySQL** (`mysql2/promise`)
-  - *Why:* The platform has strict relational ownership (`organizations -> events -> ticket_categories -> registrations`) and requires **ACID transactions** (`FOR UPDATE` row locking) to prevent seat overbooking during concurrent registrations. MySQL `JSON` columns store the flexible landing page sections and dynamic form schemas, while `MEDIUMBLOB` in `media_files` stores uploaded logos, banners, and speaker/sponsor images directly in the SQL database without external storage dependencies.
-- **Email:** **Nodemailer**
-  - Supports **Mailtrap Sandbox** or **Gmail SMTP (App Password)** via `.env`, with an automatic **Ethereal Email** test inbox fallback when SMTP credentials are not configured.
+- **Frontend:** HTML5, CSS3, Bootstrap 5 (`bootstrap`, `bootstrap-icons`), JavaScript, React JS (Vite + `react-router-dom`)
+  - Bootstrap 5 gives clean responsive layouts across mobile, tablet, and desktop without writing large CSS stylesheets from scratch. React lets me share `LandingPageRenderer` and `DynamicFormRenderer` directly between the builder live preview and the public `/event/:slug` page so the preview always matches what visitors see.
+- **Backend:** Node.js + Express.js
+  - Keeps both frontend and backend in JavaScript, with clear route separation (`auth`, `dashboard`, `events`, `public`, `media`, `admin`) and server-side tenant checks (`organization_id` from the JWT cookie, never from `req.body`).
+- **Database:** MySQL (`mysql2/promise`)
+  - Chosen over NoSQL because organizations, events, ticket categories, and registrations have clear parent-child relationships and require ACID transactions (`FOR UPDATE` row locks) to stop overbooking when multiple visitors register at the same time. Flexible builder configs (`landing_page_config`, `form_schema`, `responses`) live in MySQL `JSON` columns, and uploaded files are stored as `MEDIUMBLOB` in `media_files` so the project runs self-contained with only MySQL.
+- **Email:** Nodemailer
+  - Configured via `.env` for Mailtrap Sandbox or Gmail SMTP (App Password), with an automatic Ethereal test inbox fallback when SMTP credentials are not filled in.
 
 ---
 
@@ -66,6 +66,7 @@ erDiagram
         varchar contact_info
         int banner_media_id FK
         int logo_media_id FK
+        varchar promo_video_url
         enum status
         int max_registrations
         datetime registration_start
@@ -114,7 +115,7 @@ Update `.env` with your MySQL password and a strong `JWT_SECRET`:
 ```env
 PORT=5000
 CLIENT_URL=http://localhost:5173
-DB_HOST=localhost
+DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_mysql_password
@@ -170,20 +171,21 @@ npm test
 
 ---
 
-## Features Completed
+## Features Implemented
 
-- **Module 1 (Organization Auth):** Sign up (with logo stored in MySQL), login, logout, `bcryptjs` password hashing, `httpOnly` JWT cookie, and strict server-side tenant isolation (`WHERE id = ? AND organization_id = ?`).
-- **Module 2 (Organization Dashboard):** Total events, active events, total registrations, upcoming/past event tabs, recent registrations feed, and Create Event action.
-- **Module 3 (Event Creation):** Full event metadata, online/offline mode, custom/auto-generated unique slug, banner & logo uploads stored in MySQL, plus **Bonus promotional video link** (YouTube/Vimeo embed).
-- **Module 4 (Landing Page Builder):** **3 selectable layout templates** (`Classic Banner`, `Modern Split`, `Minimal Editorial`), custom colors & font selector, editable hero/highlights/gallery, all 7 section types (`About`, `Schedule`, `Speakers`, `Sponsors`, `Venue`, `FAQs`, `Contact`), add/remove/hide/reorder (**Bonus drag-and-drop** + up/down buttons), and live preview.
-- **Module 5 (Dynamic Form Builder):** Locked core fields (`Full Name`, `Email`, `Phone`) + custom fields supporting all 9 core types plus **Bonus `file` upload** (image/PDF stored in MySQL), **Bonus custom validation rules** (`minLength`/`maxLength`, `min`/`max`), required toggles, custom options, and live form preview.
-- **Module 6 (Ticket Categories & Capacity):** Multiple free ticket categories, per-category quantities, overall max registration cap, registration start/end date window, and automatic sold-out/expired lockouts.
-- **Module 7 & 8 (Publishing & Participant Registration):** Unique readable `/event/:slug` public pages, publish/unpublish/close/cancel controls, atomic MySQL transaction preventing overbooking, server-side validation against `form_schema`, unique `REG-XXXXXX` ID, email confirmation, and **Bonus QR Code downloadable/printable ticket**.
-- **Module 9 (Event Management Dashboard):** Per-event stats, category progress bars, **Bonus registrations-over-time bar chart**, search by name/email/phone/code, filter by category & date, full-detail modal (including uploaded file links), and **CSV export**.
-- **Module 10 (Platform Admin Panel — Bonus):** Separate `/admin/login` portal to view all organizations, all events, and total platform registrations, activate/deactivate organizations, and take down/restore events.
+- **Organization Auth & Isolation:** Sign-up with logo upload, login/logout, `bcryptjs` password hashing, `httpOnly` JWT cookie, and server-side ownership checks (`WHERE id = ? AND organization_id = ?`).
+- **Organization Dashboard:** Total events, active published events, total registrations, upcoming/past event tabs, and recent registrations feed.
+- **Event Creation & Media:** Event details, online/offline toggle, custom or auto-generated unique slug, banner/logo uploads stored in MySQL, and optional YouTube/Vimeo promotional video embed.
+- **No-Code Landing Page Builder:** 3 templates (`Classic Banner`, `Modern Split`, `Minimal Editorial`), theme colors & font selector, hero/highlights/gallery editor, 7 section types (`About`, `Schedule`, `Speakers`, `Sponsors`, `Venue`, `FAQs`, `Contact`), drag-and-drop + up/down reordering, and live preview.
+- **Dynamic Registration Form Builder:** Locked core fields (`Full Name`, `Email`, `Phone`) plus custom fields (`short_text`, `long_text`, `email`, `phone`, `number`, `dropdown`, `radio`, `checkbox`, `date`, `file`), min/max length & number range rules, custom options, and preview mode.
+- **Ticket Categories & Capacity:** Multiple free ticket categories, per-category quantities, overall registration cap, registration start/end window, and automatic sold-out/expired enforcement.
+- **Public Event Page & Registration:** No-login `/event/:slug` page, remaining seat counters, transactional registration preventing race-condition overbooking, server-side dynamic validation, unique `REG-XXXXXX` ID, confirmation email, and downloadable/printable QR code pass.
+- **Event Management Dashboard:** Per-event stats, category progress bars, daily registrations chart, search (name/email/phone/code), category & date filters, full-details modal, and CSV export.
+- **Platform Admin Panel:** Separate `/admin/login` dashboard for reviewing organizations and events, activating/deactivating organizations, and taking down or restoring events.
 
-## Assumptions
+## Assumptions & Known Trade-offs
 
-- `Full Name`, `Email`, and `Phone` remain locked in the registration form so every participant receives confirmation emails and is searchable on the management dashboard.
-- Uploaded images and participant documents are capped at **5 MB** per file (`MEDIUMBLOB` supports up to 16 MB in MySQL).
-- Admin credentials are read from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` (falling back to the documented defaults in `.env.example` for local testing).
+- `Full Name`, `Email`, and `Phone` remain locked in every registration form so confirmation emails and participant search/filtering work reliably for all events.
+- File uploads (logos, banners, speaker photos, and participant document fields) are stored in MySQL `media_files` (`MEDIUMBLOB`) with a 5 MB per-file limit rather than an external object store (like S3 or Cloudinary), keeping local setup self-contained.
+- If `SMTP_USER`/`SMTP_PASS` are left unconfigured in `.env`, confirmation emails route to Ethereal's sandbox inbox and return a preview URL for testing rather than failing registration.
+- Admin login reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env` (falling back to the defaults in `.env.example` for local testing).
