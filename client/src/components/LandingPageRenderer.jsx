@@ -16,6 +16,26 @@ export default function LandingPageRenderer({ event, config, onRegisterClick }) 
   const bannerUrl = event.bannerUrl ? resolveMediaUrl(event.bannerUrl) : null;
   const logoUrl = event.logoUrl ? resolveMediaUrl(event.logoUrl) : null;
 
+  const getEmbedVideoUrl = (url) => {
+    if (!url) return null;
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname.includes('youtube.com') && parsed.searchParams.get('v')) {
+        return `https://www.youtube.com/embed/${parsed.searchParams.get('v')}`;
+      }
+      if (parsed.hostname.includes('youtu.be')) {
+        return `https://www.youtube.com/embed/${parsed.pathname.slice(1)}`;
+      }
+      if (parsed.hostname.includes('vimeo.com')) {
+        return `https://player.vimeo.com/video/${parsed.pathname.split('/').filter(Boolean).pop()}`;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+  const embedVideoUrl = getEmbedVideoUrl(event.promoVideoUrl);
+
   const renderSectionContent = (section) => {
     const data = section.data || {};
     switch (section.type) {
@@ -136,8 +156,36 @@ export default function LandingPageRenderer({ event, config, onRegisterClick }) 
 
   return (
     <div style={{ backgroundColor, fontFamily }}>
-      {/* Hero Section (Template 1: Classic Banner vs Template 2: Modern Split) */}
-      {template === 'modern' ? (
+      {/* Hero Section (3 Templates: Classic Banner, Modern Split, Minimal Editorial) */}
+      {template === 'minimal' ? (
+        <section className="py-5 border-bottom text-center" style={{ backgroundColor: `${primaryColor}0d` }}>
+          <div className="container py-2" style={{ maxWidth: 820 }}>
+            <div className="d-flex justify-content-center align-items-center gap-2 mb-3">
+              {logoUrl && <img src={logoUrl} alt={event.title} className="eh-avatar-logo border" />}
+              <span className="badge rounded-pill text-white px-3 py-2" style={{ backgroundColor: primaryColor }}>
+                {event.category}
+              </span>
+            </div>
+            <h1 className="display-5 fw-bold mb-3">{hero.heading || event.title}</h1>
+            <p className="lead text-secondary mb-4">{hero.subheading || event.description}</p>
+            <div className="d-flex flex-wrap justify-content-center gap-3 text-muted small mb-4">
+              <span><i className="bi bi-calendar3 me-1"></i>{event.eventDate}</span>
+              <span><i className="bi bi-clock me-1"></i>{event.startTime} - {event.endTime}</span>
+              <span><i className="bi bi-geo-alt me-1"></i>{event.venue}</span>
+            </div>
+            {onRegisterClick && (
+              <button
+                type="button"
+                className="btn btn-lg text-white px-5 fw-semibold rounded-pill"
+                style={{ backgroundColor: primaryColor }}
+                onClick={onRegisterClick}
+              >
+                {hero.ctaText || 'Register Now'}
+              </button>
+            )}
+          </div>
+        </section>
+      ) : template === 'modern' ? (
         <section className="py-5 border-bottom" style={{ background: `linear-gradient(120deg, ${primaryColor}14, ${accentColor}14)` }}>
           <div className="container">
             <div className="row align-items-center g-4">
@@ -225,6 +273,27 @@ export default function LandingPageRenderer({ event, config, onRegisterClick }) 
               >
                 {hero.ctaText || 'Register Now'}
               </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Optional Promotional Video */}
+      {event.promoVideoUrl && (
+        <section className="container pt-4">
+          <div className="border rounded-4 p-3 bg-white">
+            <h5 className="fw-bold mb-3">
+              <i className="bi bi-play-circle-fill me-2" style={{ color: primaryColor }}></i>
+              Event Promo Video
+            </h5>
+            {embedVideoUrl ? (
+              <div className="ratio ratio-16x9 rounded overflow-hidden">
+                <iframe src={embedVideoUrl} title="Promotional Video" allowFullScreen />
+              </div>
+            ) : (
+              <a href={event.promoVideoUrl} target="_blank" rel="noreferrer" className="btn btn-outline-primary btn-sm">
+                Watch Promotional Video <i className="bi bi-box-arrow-up-right ms-1"></i>
+              </a>
             )}
           </div>
         </section>

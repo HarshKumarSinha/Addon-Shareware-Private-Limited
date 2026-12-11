@@ -41,6 +41,16 @@ async function initDatabase() {
   const schemaPath = path.join(__dirname, '../db/schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   await pool.query(schemaSql);
+
+  // Safe column migration for existing databases
+  const [cols] = await pool.query(
+    `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'events' AND COLUMN_NAME = 'promo_video_url'`,
+    [DB_NAME]
+  );
+  if (cols.length === 0) {
+    await pool.query('ALTER TABLE events ADD COLUMN promo_video_url VARCHAR(500) NULL AFTER logo_media_id');
+  }
 }
 
 module.exports = {

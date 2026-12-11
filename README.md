@@ -133,6 +133,7 @@ JWT_SECRET=your_random_secret_key
 cd server
 npm install
 npm run init-db
+npm run seed   # Optional: populates a sample org, TechFest 2027 event, and 3 registrations
 
 # Frontend
 cd ../client
@@ -152,23 +153,37 @@ cd client
 npm run dev
 ```
 
+### 4. Test Credentials (After running `npm run seed`)
+- **Demo Organization Login (`/login`):**
+  - Email: `techcouncil@demo.com`
+  - Password: `Demo@1234`
+  - Sample Public Event URL: `/event/techfest-2027`
+- **Platform Admin Login (`/admin/login`):**
+  - Email: `admin@eventhub.local` (or `ADMIN_EMAIL` in `.env`)
+  - Password: `Admin@EventHub2026` (or `ADMIN_PASSWORD` in `.env`)
+
+### 5. Run Automated Tests
+```bash
+cd server
+npm test
+```
+
 ---
 
 ## Features Completed
 
 - **Module 1 (Organization Auth):** Sign up (with logo stored in MySQL), login, logout, `bcryptjs` password hashing, `httpOnly` JWT cookie, and strict server-side tenant isolation (`WHERE id = ? AND organization_id = ?`).
 - **Module 2 (Organization Dashboard):** Total events, active events, total registrations, upcoming/past event tabs, recent registrations feed, and Create Event action.
-- **Module 3 (Event Creation):** Full event metadata, online/offline mode, custom/auto-generated unique slug, banner & logo uploads stored in MySQL.
-- **Module 4 (Landing Page Builder):** 2 selectable layout templates (`Classic Banner` & `Modern Split`), custom colors & font selector, editable hero/highlights/gallery, all 7 section types (`About`, `Schedule`, `Speakers`, `Sponsors`, `Venue`, `FAQs`, `Contact`), add/remove/hide/reorder (up/down), and live preview.
-- **Module 5 (Dynamic Form Builder):** Locked core fields (`Full Name`, `Email`, `Phone`) + custom fields supporting all 9 field types (`short_text`, `long_text`, `email`, `phone`, `number`, `dropdown`, `radio`, `checkbox`, `date`), required toggles, custom options, and live form preview.
+- **Module 3 (Event Creation):** Full event metadata, online/offline mode, custom/auto-generated unique slug, banner & logo uploads stored in MySQL, plus **Bonus promotional video link** (YouTube/Vimeo embed).
+- **Module 4 (Landing Page Builder):** **3 selectable layout templates** (`Classic Banner`, `Modern Split`, `Minimal Editorial`), custom colors & font selector, editable hero/highlights/gallery, all 7 section types (`About`, `Schedule`, `Speakers`, `Sponsors`, `Venue`, `FAQs`, `Contact`), add/remove/hide/reorder (**Bonus drag-and-drop** + up/down buttons), and live preview.
+- **Module 5 (Dynamic Form Builder):** Locked core fields (`Full Name`, `Email`, `Phone`) + custom fields supporting all 9 core types plus **Bonus `file` upload** (image/PDF stored in MySQL), **Bonus custom validation rules** (`minLength`/`maxLength`, `min`/`max`), required toggles, custom options, and live form preview.
 - **Module 6 (Ticket Categories & Capacity):** Multiple free ticket categories, per-category quantities, overall max registration cap, registration start/end date window, and automatic sold-out/expired lockouts.
 - **Module 7 & 8 (Publishing & Participant Registration):** Unique readable `/event/:slug` public pages, publish/unpublish/close/cancel controls, atomic MySQL transaction preventing overbooking, server-side validation against `form_schema`, unique `REG-XXXXXX` ID, email confirmation, and **Bonus QR Code downloadable/printable ticket**.
-- **Module 9 (Event Management Dashboard):** Per-event stats, category progress bars, **Bonus registrations-over-time bar chart**, search by name/email/phone/code, filter by category & date, full-detail modal, and **CSV export**.
+- **Module 9 (Event Management Dashboard):** Per-event stats, category progress bars, **Bonus registrations-over-time bar chart**, search by name/email/phone/code, filter by category & date, full-detail modal (including uploaded file links), and **CSV export**.
+- **Module 10 (Platform Admin Panel — Bonus):** Separate `/admin/login` portal to view all organizations, all events, and total platform registrations, activate/deactivate organizations, and take down/restore events.
 
-## Features Skipped & Assumptions
+## Assumptions
 
-- **Skipped:** Module 10 (Platform Owner Admin Panel), drag-and-drop builder (implemented clean Up/Down reorder buttons as permitted), and file-upload field type inside participant registration forms.
-- **Assumptions:**
-  - `Full Name`, `Email`, and `Phone` remain locked in the registration form so every participant receives confirmation emails and is searchable on the management dashboard.
-  - Uploaded images are capped at **5 MB** per file (`MEDIUMBLOB` supports up to 16 MB in MySQL).
-  - Test credentials can be created directly via `/signup` (or add seeded credentials here after creating your demo account).
+- `Full Name`, `Email`, and `Phone` remain locked in the registration form so every participant receives confirmation emails and is searchable on the management dashboard.
+- Uploaded images and participant documents are capped at **5 MB** per file (`MEDIUMBLOB` supports up to 16 MB in MySQL).
+- Admin credentials are read from `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` (falling back to the documented defaults in `.env.example` for local testing).

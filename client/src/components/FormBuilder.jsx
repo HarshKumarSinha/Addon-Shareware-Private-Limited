@@ -11,7 +11,8 @@ const FIELD_TYPES = [
   { value: 'dropdown', label: 'Dropdown' },
   { value: 'radio', label: 'Radio Buttons' },
   { value: 'checkbox', label: 'Checkboxes' },
-  { value: 'date', label: 'Date' }
+  { value: 'date', label: 'Date' },
+  { value: 'file', label: 'File Upload (PDF/Image)' }
 ];
 
 export default function FormBuilder({ event, onEventUpdated }) {
@@ -214,6 +215,54 @@ export default function FormBuilder({ event, onEventUpdated }) {
                       })}
                       placeholder="e.g., 1st Year, 2nd Year, 3rd Year, 4th Year"
                     />
+                  </div>
+                )}
+
+                {['short_text', 'long_text'].includes(field.type) && !field.locked && (
+                  <div className="row g-2 mt-2 pt-2 border-top">
+                    <div className="col-md-3">
+                      <label className="form-label small text-muted mb-1">Min Length (optional)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control form-control-sm"
+                        value={field.minLength ?? ''}
+                        onChange={(e) => updateField(idx, { minLength: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-md-3">
+                      <label className="form-label small text-muted mb-1">Max Length (optional)</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="form-control form-control-sm"
+                        value={field.maxLength ?? ''}
+                        onChange={(e) => updateField(idx, { maxLength: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {field.type === 'number' && (
+                  <div className="row g-2 mt-2 pt-2 border-top">
+                    <div className="col-md-3">
+                      <label className="form-label small text-muted mb-1">Min Value (optional)</label>
+                      <input
+                        type="number"
+                        className="form-control form-control-sm"
+                        value={field.min ?? ''}
+                        onChange={(e) => updateField(idx, { min: e.target.value })}
+                      />
+                    </div>
+                    <div className="col-md-3">
+                      <label className="form-label small text-muted mb-1">Max Value (optional)</label>
+                      <input
+                        type="number"
+                        className="form-control form-control-sm"
+                        value={field.max ?? ''}
+                        onChange={(e) => updateField(idx, { max: e.target.value })}
+                      />
+                    </div>
                   </div>
                 )}
               </div>

@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS events (
   contact_info VARCHAR(255) NOT NULL,
   banner_media_id INT NULL,
   logo_media_id INT NULL,
+  promo_video_url VARCHAR(500) NULL,
   status ENUM('DRAFT', 'PUBLISHED', 'CLOSED', 'CANCELLED') NOT NULL DEFAULT 'DRAFT',
   max_registrations INT NULL,
   registration_start DATETIME NULL,

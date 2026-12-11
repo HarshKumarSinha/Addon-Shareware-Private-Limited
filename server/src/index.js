@@ -15,6 +15,7 @@ const mediaRoutes = require('./routes/media.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const eventsRoutes = require('./routes/events.routes');
 const publicRoutes = require('./routes/public.routes');
+const adminRoutes = require('./routes/admin.routes');
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
@@ -37,12 +38,13 @@ app.use('/api/media', mediaRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/events', eventsRoutes);
 app.use('/api/public', publicRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Central error handler (including Multer file size/type errors)
 app.use((err, req, res, next) => {
   console.error('[Server Error]', err);
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ error: 'Uploaded image must be 5 MB or smaller.' });
+    return res.status(400).json({ error: 'Uploaded file must be 5 MB or smaller.' });
   }
   return res.status(err.status || 400).json({
     error: err.message || 'An unexpected server error occurred.'

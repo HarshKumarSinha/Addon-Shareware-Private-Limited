@@ -46,7 +46,8 @@ export default function EventWorkspacePage() {
           organizerDetails: data.event.organizerDetails || '',
           contactInfo: data.event.contactInfo,
           bannerMediaId: data.event.bannerMediaId,
-          logoMediaId: data.event.logoMediaId
+          logoMediaId: data.event.logoMediaId,
+          promoVideoUrl: data.event.promoVideoUrl || ''
         });
       } catch (err) {
         setError(err.message);
@@ -358,6 +359,16 @@ export default function EventWorkspacePage() {
                     className="eh-avatar-logo border mt-2"
                   />
                 )}
+              </div>
+              <div className="col-12">
+                <label className="form-label small fw-semibold">Promotional Video Link (optional)</label>
+                <input
+                  type="url"
+                  className="form-control"
+                  value={detailsForm.promoVideoUrl}
+                  onChange={(e) => setDetailsForm((p) => ({ ...p, promoVideoUrl: e.target.value }))}
+                  placeholder="https://www.youtube.com/watch?v=..."
+                />
               </div>
             </div>
           </form>

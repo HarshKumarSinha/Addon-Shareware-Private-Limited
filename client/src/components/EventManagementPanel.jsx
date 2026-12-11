@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../api/client';
+import { apiRequest, resolveMediaUrl } from '../api/client';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 
@@ -241,11 +241,20 @@ export default function EventManagementPanel({ event, ticketCategories }) {
                 <dl className="row mb-0">
                   {(event.formSchema || []).map((field) => {
                     const raw = selectedParticipant.responses?.[field.id];
+                    const isFileObj = raw && typeof raw === 'object' && raw.url;
                     const formatted = Array.isArray(raw) ? raw.join(', ') : (raw || '—');
                     return (
                       <React.Fragment key={field.id}>
                         <dt className="col-sm-5 text-muted small">{field.label}</dt>
-                        <dd className="col-sm-7">{String(formatted)}</dd>
+                        <dd className="col-sm-7">
+                          {isFileObj ? (
+                            <a href={resolveMediaUrl(raw.url)} target="_blank" rel="noreferrer">
+                              {raw.originalName || 'Download File'} <i className="bi bi-box-arrow-up-right ms-1"></i>
+                            </a>
+                          ) : (
+                            String(formatted)
+                          )}
+                        </dd>
                       </React.Fragment>
                     );
                   })}

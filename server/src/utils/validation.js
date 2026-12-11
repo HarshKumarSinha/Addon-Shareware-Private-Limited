@@ -10,7 +10,8 @@ const VALID_FIELD_TYPES = new Set([
   'dropdown',
   'radio',
   'checkbox',
-  'date'
+  'date',
+  'file'
 ]);
 
 function isValidEmail(val) {
@@ -92,8 +93,23 @@ function validateDynamicResponses(formSchema, rawResponses) {
         const num = Number(val);
         if (Number.isNaN(num)) {
           errors[field.id] = `${field.label} must be a valid number.`;
+        } else if (field.min !== undefined && field.min !== '' && num < Number(field.min)) {
+          errors[field.id] = `${field.label} must be at least ${field.min}.`;
+        } else if (field.max !== undefined && field.max !== '' && num > Number(field.max)) {
+          errors[field.id] = `${field.label} must be at most ${field.max}.`;
         } else {
           cleaned[field.id] = num;
+        }
+        break;
+      }
+
+      case 'file': {
+        if (typeof val === 'string' && val.startsWith('/api/media/')) {
+          cleaned[field.id] = val;
+        } else if (val && typeof val === 'object' && typeof val.url === 'string' && val.url.startsWith('/api/media/')) {
+          cleaned[field.id] = { url: val.url, originalName: val.originalName || 'Uploaded File' };
+        } else {
+          errors[field.id] = `${field.label} must be a valid uploaded file.`;
         }
         break;
       }
@@ -130,8 +146,16 @@ function validateDynamicResponses(formSchema, rawResponses) {
         break;
       }
 
-      default:
-        cleaned[field.id] = String(val).trim();
+      default: {
+        const textVal = String(val).trim();
+        if (field.minLength !== undefined && field.minLength !== '' && textVal.length < Number(field.minLength)) {
+          errors[field.id] = `${field.label} must be at least ${field.minLength} characters.`;
+        } else if (field.maxLength !== undefined && field.maxLength !== '' && textVal.length > Number(field.maxLength)) {
+          errors[field.id] = `${field.label} must be at most ${field.maxLength} characters.`;
+        } else {
+          cleaned[field.id] = textVal;
+        }
+      }
     }
   }
 

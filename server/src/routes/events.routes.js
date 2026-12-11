@@ -7,6 +7,7 @@ const {
   slugify
 } = require('../utils/defaults');
 const { validateFormSchema } = require('../utils/validation');
+const { escapeCsvCell } = require('../utils/csv');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -48,6 +49,7 @@ function formatEventRow(row) {
     contactInfo: row.contact_info,
     bannerMediaId: row.banner_media_id,
     logoMediaId: row.logo_media_id,
+    promoVideoUrl: row.promo_video_url || null,
     bannerUrl: row.banner_media_id ? `/api/media/${row.banner_media_id}` : null,
     logoUrl: row.logo_media_id ? `/api/media/${row.logo_media_id}` : null,
     status: row.status,
@@ -132,7 +134,8 @@ router.post('/', async (req, res, next) => {
       organizerDetails,
       contactInfo,
       bannerMediaId,
-      logoMediaId
+      logoMediaId,
+      promoVideoUrl
     } = req.body;
 
     if (!title || !description || !category || !eventDate || !startTime || !endTime || !venue || !contactInfo) {
@@ -158,8 +161,8 @@ router.post('/', async (req, res, next) => {
       `INSERT INTO events (
          organization_id, title, slug, description, category, event_date,
          start_time, end_time, mode, venue, organizer_details, contact_info,
-         banner_media_id, logo_media_id, status, landing_page_config, form_schema
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?, ?)`,
+         banner_media_id, logo_media_id, promo_video_url, status, landing_page_config, form_schema
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?, ?)`,
       [
         req.organization.id,
         title.trim(),
@@ -175,6 +178,7 @@ router.post('/', async (req, res, next) => {
         contactInfo.trim(),
         bannerMediaId || null,
         logoMediaId || null,
+        promoVideoUrl ? promoVideoUrl.trim() : null,
         JSON.stringify(defaultLanding),
         JSON.stringify(defaultForm)
       ]
@@ -245,7 +249,8 @@ router.put('/:id', async (req, res, next) => {
       organizerDetails,
       contactInfo,
       bannerMediaId,
-      logoMediaId
+      logoMediaId,
+      promoVideoUrl
     } = req.body;
 
     if (!title || !description || !category || !eventDate || !startTime || !endTime || !venue || !contactInfo) {
@@ -260,7 +265,7 @@ router.put('/:id', async (req, res, next) => {
       `UPDATE events
        SET title = ?, slug = ?, description = ?, category = ?, event_date = ?,
            start_time = ?, end_time = ?, mode = ?, venue = ?,
-           organizer_details = ?, contact_info = ?, banner_media_id = ?, logo_media_id = ?
+           organizer_details = ?, contact_info = ?, banner_media_id = ?, logo_media_id = ?, promo_video_url = ?
        WHERE id = ? AND organization_id = ?`,
       [
         title.trim(),
@@ -276,6 +281,7 @@ router.put('/:id', async (req, res, next) => {
         contactInfo.trim(),
         bannerMediaId !== undefined ? bannerMediaId : event.banner_media_id,
         logoMediaId !== undefined ? logoMediaId : event.logo_media_id,
+        promoVideoUrl !== undefined ? (promoVideoUrl ? promoVideoUrl.trim() : null) : event.promo_video_url,
         event.id,
         req.organization.id
       ]
@@ -609,14 +615,6 @@ router.get('/:id/participants', async (req, res, next) => {
     return next(err);
   }
 });
-
-function escapeCsvCell(value) {
-  const str = Array.isArray(value) ? value.join('; ') : value === null || value === undefined ? '' : String(value);
-  if (/[",\n\r]/.test(str)) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
-}
 
 // GET /api/events/:id/participants/export - Export participants to CSV
 router.get('/:id/participants/export', async (req, res, next) => {

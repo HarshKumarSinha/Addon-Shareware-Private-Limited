@@ -1,16 +1,40 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { apiRequest } from '../api/client';
 
 export default function DynamicFormRenderer({
   schema,
   values,
   onChange,
-  errors = {}
+  errors = {},
+  eventSlug = null
 }) {
+  const [uploadingFieldId, setUploadingFieldId] = useState(null);
+  const [uploadErrors, setUploadErrors] = useState({});
+
   const handleCheckboxToggle = (fieldId, option) => {
     const current = Array.isArray(values[fieldId]) ? values[fieldId] : [];
     const exists = current.includes(option);
     const next = exists ? current.filter((v) => v !== option) : [...current, option];
     onChange(fieldId, next);
+  };
+
+  const handleFileUpload = async (fieldId, file) => {
+    if (!file || !eventSlug) return;
+    setUploadingFieldId(fieldId);
+    setUploadErrors((prev) => ({ ...prev, [fieldId]: '' }));
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const uploaded = await apiRequest(`/api/public/events/${eventSlug}/upload`, {
+        method: 'POST',
+        body: fd
+      });
+      onChange(fieldId, { url: uploaded.url, originalName: uploaded.originalName });
+    } catch (err) {
+      setUploadErrors((prev) => ({ ...prev, [fieldId]: err.message }));
+    } finally {
+      setUploadingFieldId(null);
+    }
   };
 
   return (
@@ -101,6 +125,32 @@ export default function DynamicFormRenderer({
                     </label>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {field.type === 'file' && (
+              <div>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  disabled={!eventSlug || uploadingFieldId === field.id}
+                  className={`form-control ${invalidClass}`}
+                  onChange={(e) => handleFileUpload(field.id, e.target.files?.[0])}
+                />
+                {!eventSlug && (
+                  <div className="form-text">File upload is active on the published public page (max 5 MB, image/PDF).</div>
+                )}
+                {uploadingFieldId === field.id && (
+                  <div className="form-text text-primary">Uploading file...</div>
+                )}
+                {val && typeof val === 'object' && val.originalName && (
+                  <div className="form-text text-success">
+                    <i className="bi bi-check-circle me-1"></i>Uploaded: {val.originalName}
+                  </div>
+                )}
+                {uploadErrors[field.id] && (
+                  <div className="invalid-feedback d-block">{uploadErrors[field.id]}</div>
+                )}
               </div>
             )}
 

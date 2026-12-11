@@ -18,6 +18,7 @@ export default function LandingPageBuilder({ event, onEventUpdated }) {
   const [newSectionType, setNewSectionType] = useState('about');
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [draggedIdx, setDraggedIdx] = useState(null);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
 
   const updateTheme = (key, value) => {
@@ -40,6 +41,18 @@ export default function LandingPageBuilder({ event, onEventUpdated }) {
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
     setConfig((prev) => ({ ...prev, sections: next }));
+  };
+
+  const handleSectionDrop = (targetIdx) => {
+    if (draggedIdx === null || draggedIdx === targetIdx) {
+      setDraggedIdx(null);
+      return;
+    }
+    const next = [...config.sections];
+    const [moved] = next.splice(draggedIdx, 1);
+    next.splice(targetIdx, 0, moved);
+    setConfig((prev) => ({ ...prev, sections: next }));
+    setDraggedIdx(null);
   };
 
   const removeSection = (index) => {
@@ -172,6 +185,7 @@ export default function LandingPageBuilder({ event, onEventUpdated }) {
                   >
                     <option value="classic">Classic Banner Hero</option>
                     <option value="modern">Modern Split Hero</option>
+                    <option value="minimal">Minimal Editorial Hero</option>
                   </select>
                 </div>
                 <div className="col-4">
@@ -278,7 +292,10 @@ export default function LandingPageBuilder({ event, onEventUpdated }) {
           {/* Right: Sections Manager */}
           <div className="col-lg-7">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-              <h6 className="fw-bold mb-0">3. Page Sections (Reorder, Toggle, Edit)</h6>
+              <div>
+                <h6 className="fw-bold mb-0">3. Page Sections</h6>
+                <small className="text-muted">Drag cards or use arrows to reorder</small>
+              </div>
               <div className="input-group input-group-sm" style={{ maxWidth: 300 }}>
                 <select
                   className="form-select"
@@ -301,9 +318,20 @@ export default function LandingPageBuilder({ event, onEventUpdated }) {
 
             <div className="d-grid gap-3">
               {config.sections.map((sec, idx) => (
-                <div key={sec.id} className={`border rounded-3 p-3 ${sec.visible === false ? 'bg-light opacity-75' : 'bg-white'}`}>
+                <div
+                  key={sec.id}
+                  draggable
+                  onDragStart={() => setDraggedIdx(idx)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => handleSectionDrop(idx)}
+                  onDragEnd={() => setDraggedIdx(null)}
+                  className={`border rounded-3 p-3 ${sec.visible === false ? 'bg-light opacity-75' : 'bg-white'} ${draggedIdx === idx ? 'border-primary border-2' : ''}`}
+                >
                   <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div className="d-flex align-items-center gap-2">
+                      <span className="text-muted" style={{ cursor: 'grab' }} title="Drag to reorder">
+                        <i className="bi bi-grip-vertical"></i>
+                      </span>
                       <span className="badge bg-secondary text-uppercase">{sec.type}</span>
                       <input
                         type="text"

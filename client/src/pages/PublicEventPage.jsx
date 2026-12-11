@@ -72,6 +72,20 @@ export default function PublicEventPage() {
         errs[field.id] = 'Please enter a valid email address.';
       } else if (!empty && field.type === 'phone' && !/^[+\d\s()-]{7,20}$/.test(String(val).trim())) {
         errs[field.id] = 'Please enter a valid phone number.';
+      } else if (!empty && ['short_text', 'long_text'].includes(field.type)) {
+        const len = String(val).trim().length;
+        if (field.minLength !== undefined && field.minLength !== '' && len < Number(field.minLength)) {
+          errs[field.id] = `${field.label} must be at least ${field.minLength} characters.`;
+        } else if (field.maxLength !== undefined && field.maxLength !== '' && len > Number(field.maxLength)) {
+          errs[field.id] = `${field.label} must be at most ${field.maxLength} characters.`;
+        }
+      } else if (!empty && field.type === 'number') {
+        const num = Number(val);
+        if (field.min !== undefined && field.min !== '' && num < Number(field.min)) {
+          errs[field.id] = `${field.label} must be at least ${field.min}.`;
+        } else if (field.max !== undefined && field.max !== '' && num > Number(field.max)) {
+          errs[field.id] = `${field.label} must be at most ${field.max}.`;
+        }
       }
     }
     return errs;
@@ -259,6 +273,7 @@ export default function PublicEventPage() {
                       schema={event.formSchema}
                       values={formValues}
                       errors={fieldErrors}
+                      eventSlug={slug}
                       onChange={(fieldId, val) => {
                         setFormValues((prev) => ({ ...prev, [fieldId]: val }));
                         if (fieldErrors[fieldId]) {

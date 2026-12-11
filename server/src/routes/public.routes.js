@@ -1,6 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { pool } = require('../config/db');
+const { participantUpload, saveMediaFile } = require('../middleware/upload');
 const { validateDynamicResponses } = require('../utils/validation');
 const { sendRegistrationConfirmation } = require('../utils/email');
 
@@ -95,6 +96,7 @@ router.get('/events/:slug', async (req, res, next) => {
         status: row.status,
         bannerUrl: row.banner_media_id ? `/api/media/${row.banner_media_id}` : null,
         logoUrl: row.logo_media_id ? `/api/media/${row.logo_media_id}` : null,
+        promoVideoUrl: row.promo_video_url || null,
         registrationStart: row.registration_start,
         registrationEnd: row.registration_end,
         landingPageConfig: parseJson(row.landing_page_config, {}),
@@ -113,6 +115,35 @@ router.get('/events/:slug', async (req, res, next) => {
         remaining: Math.max(0, Math.min(c.capacity - c.registered_count, availability.overallRemaining))
       })),
       availability
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// POST /api/public/events/:slug/upload - Upload participant document/image for dynamic 'file' fields
+router.post('/events/:slug/upload', participantUpload.single('file'), async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT e.id, e.organization_id
+       FROM events e
+       INNER JOIN organizations o ON e.organization_id = o.id
+       WHERE e.slug = ? AND e.status = 'PUBLISHED' AND o.is_active = TRUE
+       LIMIT 1`,
+      [req.params.slug]
+    );
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Event is not accepting uploads.' });
+    }
+    if (!req.file) {
+      return res.status(400).json({ error: 'Please select a file to upload.' });
+    }
+
+    const saved = await saveMediaFile(req.file, rows[0].organization_id);
+    return res.status(201).json({
+      id: saved.id,
+      url: saved.url,
+      originalName: req.file.originalname
     });
   } catch (err) {
     return next(err);

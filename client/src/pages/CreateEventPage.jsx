@@ -15,7 +15,8 @@ export default function CreateEventPage() {
     mode: 'OFFLINE',
     venue: '',
     organizerDetails: '',
-    contactInfo: ''
+    contactInfo: '',
+    promoVideoUrl: ''
   });
   const [bannerMediaId, setBannerMediaId] = useState(null);
   const [logoMediaId, setLogoMediaId] = useState(null);
@@ -232,6 +233,18 @@ export default function CreateEventPage() {
                   {logoPreview && (
                     <img src={logoPreview} alt="Logo" className="eh-avatar-logo border mt-2" />
                   )}
+                </div>
+
+                <div className="col-12">
+                  <label className="form-label fw-semibold">Promotional Video Link (optional, Bonus)</label>
+                  <input
+                    type="url"
+                    name="promoVideoUrl"
+                    className="form-control"
+                    value={form.promoVideoUrl}
+                    onChange={handleChange}
+                    placeholder="https://www.youtube.com/watch?v=..."
+                  />
                 </div>
               </div>
 
