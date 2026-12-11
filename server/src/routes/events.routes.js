@@ -588,7 +588,7 @@ router.get('/:id/participants', async (req, res, next) => {
 
     const participants = await queryEventParticipants(event.id, req.query);
 
-    // Daily registrations trend for bonus chart
+    // Daily registrations trend for analytics
     const [timelineRows] = await pool.query(
       `SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS date, COUNT(*) AS count
        FROM registrations
