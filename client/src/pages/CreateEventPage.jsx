@@ -236,7 +236,7 @@ export default function CreateEventPage() {
                 </div>
 
                 <div className="col-12">
-                  <label className="form-label fw-semibold">Promotional Video Link (optional, Bonus)</label>
+                  <label className="form-label fw-semibold">Promotional Video Link (optional)</label>
                   <input
                     type="url"
                     name="promoVideoUrl"
