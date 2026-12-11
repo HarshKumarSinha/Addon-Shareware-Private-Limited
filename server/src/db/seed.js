@@ -74,7 +74,7 @@ async function seed() {
       'Main Innovation Auditorium, Block B',
       'TechCouncil Core Team',
       'events@techcouncil.demo / +91 9876543210',
-      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      null,
       JSON.stringify(landingConfig),
       JSON.stringify(formSchema)
     ]
